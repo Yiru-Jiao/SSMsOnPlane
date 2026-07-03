@@ -108,7 +108,8 @@ def get_ttc_components(samples, following='i'):
     ttc_lon = (s0_lon - l_leading) / delta_v_lon
     condition1 = (s0_lon > l_leading)
     condition2 = (v_lon > v0_lon)
-    condition3 = (s0_lat - (v_lat - v0_lat) * ttc_lon) < width
+    # for longitudinal closing, lateral overlap should be checked on both sides
+    condition3 = np.abs(s0_lat - (v_lat - v0_lat) * ttc_lon) < width
     ttc_lon[(~condition1)|(~condition2)|(~condition3)] = np.inf
 
     delta_v_lat = v_lat - v0_lat
@@ -117,7 +118,9 @@ def get_ttc_components(samples, following='i'):
     ttc_lat = (s0_lat - width) / delta_v_lat
     condition1 = (s0_lat > width)
     condition2 = (v_lat > v0_lat)
-    condition3 = (s0_lon - (v_lon - v0_lon) * ttc_lat) < l_leading
+    # for lateral closing, longitudinal overlap is only valid in the forward direction
+    projected_lon_gap = s0_lon - (v_lon - v0_lon) * ttc_lat
+    condition3 = (projected_lon_gap > 0) & (projected_lon_gap < l_leading)
     ttc_lat[(~condition1)|(~condition2)|(~condition3)] = np.inf
 
     return ttc_lon, ttc_lat
